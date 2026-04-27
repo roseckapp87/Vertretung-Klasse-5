@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>🔐 Zahlengewölbe</title>
+<style>
+:root {
+  --gold:#c9952a; --gold-l:#f0c060; --gold-d:#7a5a10;
+  --dark:#0d0b08; --dark2:#1a1610; --stone:#3d3528;
+  --pg:#f5e9c8; --pg2:#e8d5a0;
+  --red:#c0392b; --green:#27ae60; --blue:#2980b9;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{font-size:17px;}
+body{
+  background:var(--dark);color:var(--pg);
+  font-family:Georgia,'Times New Roman',serif;
+  min-height:100vh;overflow-x:hidden;
+  -webkit-text-size-adjust:100%;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 20% 50%,rgba(201,149,42,.05) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 20%,rgba(201,149,42,.04) 0%,transparent 50%);
+}
+.scr{display:none;position:relative;z-index:1;min-height:100vh;}
+.scr.on{display:flex;flex-direction:column;}
+#si{align-items:center;justify-content:center;padding:28px 18px;text-align:center;gap:12px;}
+.big-lock{font-size:72px;animation:pulse 3s ease-in-out infinite;display:block;}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 12px rgba(201,149,42,.5));transform:scale(1);}50%{filter:drop-shadow(0 0 40px rgba(201,149,42,.9));transform:scale(1.06);}}
+h1.T{font-size:clamp(1.7rem,5vw,3rem);color:var(--gold-l);text-shadow:0 0 30px rgba(201,149,42,.7);line-height:1.2;}
+h2.S{font-size:clamp(.85rem,2.5vw,1.05rem);color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-weight:normal;}
+.div{width:240px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:4px auto;}
+.box{max-width:660px;width:100%;background:rgba(30,25,15,.85);border:1px solid var(--gold-d);border-radius:10px;padding:20px 24px;font-size:.98rem;line-height:1.8;color:var(--pg2);text-align:left;}
+.box.story{font-style:italic;}
+.box strong{color:var(--gold-l);font-style:normal;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;}
+.chip{background:rgba(201,149,42,.12);border:1px solid var(--gold-d);border-radius:20px;padding:8px 16px;font-size:.88rem;color:var(--pg2);}
+.rules li{color:var(--pg2);font-size:.95rem;line-height:1.75;padding-left:20px;position:relative;list-style:none;}
+.rules li::before{content:'✦';position:absolute;left:0;color:var(--gold-d);font-size:.72rem;top:5px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:14px 30px;font-family:Georgia,serif;font-size:1rem;font-weight:bold;letter-spacing:.05em;color:var(--dark);background:linear-gradient(135deg,var(--gold-l),var(--gold),#a06d10);border:none;border-radius:10px;cursor:pointer;margin:5px;box-shadow:0 4px 16px rgba(201,149,42,.45),inset 0 1px 0 rgba(255,255,255,.25);touch-action:manipulation;-webkit-appearance:none;transition:transform .15s,box-shadow .15s;text-align:center;}
+.btn:active{transform:scale(.96);box-shadow:0 2px 8px rgba(201,149,42,.3);}
+.btn.ghost{background:transparent;border:2px solid var(--gold-d);color:var(--gold);box-shadow:none;font-size:.92rem;}
+.btn.ghost:active{background:rgba(201,149,42,.1);}
+
+/* TOP BAR */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:rgba(8,6,3,.96);border-bottom:1px solid var(--gold-d);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+#timer{font-family:'Courier New',monospace;font-size:1.5rem;color:var(--gold-l);text-shadow:0 0 16px rgba(201,149,42,.8);letter-spacing:.08em;}
+#timer.warn{color:#e74c3c;text-shadow:0 0 16px rgba(231,76,60,.8);animation:blink 1s step-end infinite;}
+@keyframes blink{50%{opacity:.4;}}
+#st-indicator{font-size:.82rem;color:var(--gold-d);letter-spacing:.08em;}
+.dot-row{display:flex;gap:5px;flex-wrap:wrap;max-width:200px;justify-content:flex-end;}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--gold-d);background:transparent;transition:all .35s;}
+.dot.cur{border-color:var(--gold);background:rgba(201,149,42,.35);box-shadow:0 0 6px rgba(201,149,42,.5);}
+.dot.ok{border-color:var(--gold-l);background:var(--gold);box-shadow:0 0 8px rgba(201,149,42,.8);}
+
+/* GAME */
+#sg{padding-top:66px;}
+.station{display:none;max-width:860px;width:100%;margin:0 auto;padding:24px 16px 40px;animation:fadein .4s ease;}
+.station.on{display:block;}
+@keyframes fadein{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.st-num{font-size:.75rem;color:var(--gold-d);letter-spacing:.25em;text-transform:uppercase;margin-bottom:6px;}
+.st-title{font-size:clamp(1.4rem,4vw,2rem);color:var(--gold-l);text-shadow:0 0 20px rgba(201,149,42,.5);margin-bottom:10px;}
+.st-story{font-style:italic;color:var(--pg2);font-size:.98rem;line-height:1.75;max-width:640px;margin:0 auto 20px;}
+.topic-tag{display:inline-block;background:rgba(201,149,42,.15);border:1px solid var(--gold-d);border-radius:16px;padding:5px 14px;font-size:.82rem;color:var(--gold);letter-spacing:.1em;margin-bottom:18px;}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:10px 0;}
+.tcard{background:rgba(28,22,12,.8);border:1.5px solid var(--stone);border-radius:10px;padding:18px 16px;transition:border-color .3s;}
+.tcard.solved{border-color:var(--gold);background:rgba(201,149,42,.07);}
+.tcard.wrong-shake{animation:shake .4s ease;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+.tlabel{font-size:.72rem;color:var(--gold-d);letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px;}
+.ttext{font-size:.97rem;line-height:1.65;color:var(--pg);margin-bottom:10px;}
+.tmath{font-family:'Courier New',monospace;font-size:1.05rem;color:var(--gold-l);background:rgba(0,0,0,.35);padding:10px 14px;border-radius:6px;margin:8px 0;display:block;}
+.inp{width:100%;background:rgba(0,0,0,.45);border:1.5px solid var(--stone);border-radius:8px;padding:14px 16px;font-family:'Courier New',monospace;font-size:1.2rem;color:var(--gold-l);text-align:center;letter-spacing:.08em;transition:border-color .25s,background .25s;-webkit-appearance:none;appearance:none;min-height:52px;margin:6px 0;}
+.inp:focus{outline:none;border-color:var(--gold);background:rgba(0,0,0,.6);box-shadow:0 0 12px rgba(201,149,42,.25);}
+.inp.ok{border-color:var(--green);background:rgba(39,174,96,.1);color:#5dca7a;}
+.inp.bad{border-color:var(--red);background:rgba(192,57,43,.1);}
+.fb{font-size:.88rem;min-height:22px;margin-top:4px;text-align:center;line-height:1.5;}
+.fb.ok{color:#5dca7a;} .fb.bad{color:#e74c3c;}
+.tries{font-size:.78rem;color:var(--gold-d);text-align:right;margin-top:2px;}
+.explain{display:none;margin-top:10px;padding:12px 14px;background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.3);border-radius:8px;font-size:.9rem;color:#a8e6bc;line-height:1.6;}
+.explain.on{display:block;animation:fadein .4s ease;}
+.explain strong{color:#5dca7a;}
+.autohint{display:none;margin-top:10px;padding:12px 14px;background:rgba(41,128,185,.09);border:1px solid rgba(41,128,185,.3);border-radius:8px;font-size:.9rem;color:#afd4ef;line-height:1.6;}
+.autohint.on{display:block;animation:fadein .4s ease;}
+.autohint strong{color:#7fc5f0;}
+.check-area{text-align:center;margin-top:20px;}
+.code-reveal{display:none;margin-top:20px;padding:20px;background:rgba(201,149,42,.1);border:2px solid var(--gold);border-radius:10px;text-align:center;animation:fadein .5s ease;}
+.code-reveal.on{display:block;}
+.cr-label{font-size:.78rem;letter-spacing:.2em;color:var(--gold-d);text-transform:uppercase;margin-bottom:8px;}
+.cr-word{font-size:2rem;color:var(--gold-l);text-shadow:0 0 18px rgba(201,149,42,.8);letter-spacing:.2em;font-weight:bold;}
+.cr-explain{margin-top:10px;font-size:.9rem;color:var(--pg2);font-style:italic;line-height:1.6;}
+.joker-section{margin-top:22px;padding:14px 18px;background:rgba(41,128,185,.07);border:1px solid rgba(41,128,185,.2);border-radius:10px;}
+.joker-title{font-size:.78rem;color:#7fc5f0;letter-spacing:.18em;text-transform:uppercase;margin-bottom:10px;}
+.joker-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.jbtn{min-height:46px;padding:10px 16px;background:rgba(41,128,185,.15);border:1px solid rgba(41,128,185,.35);border-radius:8px;color:#afd4ef;font-size:.88rem;cursor:pointer;touch-action:manipulation;transition:background .2s;-webkit-appearance:none;font-family:Georgia,serif;}
+.jbtn:active{background:rgba(41,128,185,.3);}
+.jbtn:disabled{opacity:.35;cursor:default;}
+.jtext{display:none;margin-top:10px;padding:12px 14px;background:rgba(41,128,185,.08);border:1px solid rgba(41,128,185,.25);border-radius:8px;font-size:.9rem;color:#afd4ef;line-height:1.65;}
+.jtext.on{display:block;animation:fadein .35s ease;}
+.st-footer{display:none;text-align:center;margin-top:28px;padding-top:20px;border-top:1px solid var(--stone);}
+
+/* VAULT */
+#sv{align-items:center;justify-content:center;padding:30px 18px;text-align:center;gap:16px;min-height:100vh;}
+.vault-slots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:760px;}
+.vslot{width:95px;padding:12px 8px;text-align:center;background:rgba(28,22,12,.8);border:2px solid var(--gold);border-radius:10px;}
+.vslot-num{font-size:.65rem;letter-spacing:.2em;color:var(--gold-d);text-transform:uppercase;}
+.vslot-word{font-size:.82rem;color:var(--gold-l);font-weight:bold;margin-top:5px;min-height:22px;}
+.vault-input-box{max-width:460px;width:100%;background:rgba(201,149,42,.08);border:2px solid var(--gold);border-radius:12px;padding:22px 24px;}
+
+/* WIN */
+#sw{align-items:center;justify-content:center;padding:30px 18px;text-align:center;gap:14px;min-height:100vh;}
+.confetti{font-size:1.8rem;letter-spacing:.08em;animation:bounce .5s ease infinite alternate;}
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-9px);}}
+.win-title{font-size:clamp(2rem,6vw,3.5rem);color:var(--gold-l);text-shadow:0 0 50px rgba(201,149,42,.9);}
+.stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:480px;}
+.stat{background:rgba(201,149,42,.1);border:1px solid var(--gold-d);border-radius:10px;padding:18px 20px;min-width:130px;text-align:center;flex:1;}
+.stat-val{font-size:1.8rem;color:var(--gold-l);font-weight:bold;}
+.stat-lbl{font-size:.75rem;color:var(--gold-d);letter-spacing:.15em;text-transform:uppercase;margin-top:4px;}
+
+/* MODAL */
+#modal-bg{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.85);align-items:center;justify-content:center;}
+#modal-bg.on{display:flex;}
+.modal{background:var(--dark2);border:1px solid var(--gold-d);border-radius:14px;padding:28px 26px;max-width:380px;width:90%;text-align:center;}
+.modal h3{color:var(--gold-l);font-size:1.2rem;margin-bottom:12px;}
+.modal p{color:var(--pg2);font-size:.92rem;line-height:1.6;margin-bottom:16px;}
+
+/* TEACHER */
+#teacher-screen{padding:20px;max-width:820px;margin:0 auto;}
+.tsec{background:rgba(28,22,12,.85);border:1px solid var(--gold-d);border-radius:10px;padding:20px;margin-bottom:16px;}
+.tsec h3{color:var(--gold);font-size:.95rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--stone);}
+.trow{display:flex;gap:14px;padding:8px;background:rgba(0,0,0,.2);border-radius:6px;margin-bottom:6px;}
+.ttime{font-family:'Courier New',monospace;color:var(--gold);min-width:80px;font-size:.9rem;}
+.ttxt{color:var(--pg2);font-size:.92rem;}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--dark);}
+::-webkit-scrollbar-thumb{background:var(--gold-d);border-radius:3px;}
+@media(max-width:600px){.tasks{grid-template-columns:1fr;}#topbar-title{display:none;}.vslot{width:75px;}.vslot-word{font-size:.72rem;}}
+</style>
+</head>
+<body>
+
+<!-- ═══ INTRO ═══ -->
+<div id="si" class="scr on">
+  <span class="big-lock">🔐</span>
+  <h1 class="T">Operation:<br>Zahlengewölbe</h1>
+  <h2 class="S">Mathe Escape Room · Klasse 5 · Gymnasium NRW</h2>
+  <div class="div"></div>
+  <div class="box story">
+    Die berühmte Mathematikerin <strong>Professor Numeria</strong> hat ihr gesamtes Lebenswerk –
+    die <strong>Formel des ewigen Rechnens</strong> – in ihrem geheimen Gewölbe eingeschlossen und ist spurlos verschwunden.
+    Nur wer alle 15 Zahlencodes entschlüsselt, öffnet das Gewölbe und rettet ihr Wissen für die Welt.<br><br>
+    <strong>Ihr habt 90 Minuten. Jede Gruppe braucht ein iPad. Viel Erfolg!</strong>
+  </div>
+  <div class="chips">
+    <div class="chip">⏱️ 90 Minuten</div>
+    <div class="chip">🧩 15 Stationen</div>
+    <div class="chip">👥 3–4 Personen pro iPad</div>
+    <div class="chip">📵 Kein Taschenrechner!</div>
+    <div class="chip">📶 Kein Internet nötig</div>
+  </div>
+  <div class="box">
+    <ul class="rules">
+      <li>Löst alle Aufgaben einer Station – dann wird das Codewort freigeschaltet.</li>
+      <li>Alle 15 Codewörter braucht ihr am Ende, um das Gewölbe zu öffnen.</li>
+      <li>Bei jeder Station gibt es <strong>Tipp-Karten</strong> – nutzt sie wenn ihr feststeckt.</li>
+      <li>Nach <strong>3 Fehlversuchen</strong> erscheint automatisch ein Hinweis.</li>
+      <li>Richtige Antworten werden erklärt – lest das durch, das hilft bei den nächsten!</li>
+      <li>Ihr braucht keine Lehrkraft – alles steht hier. Traut euch! 💪</li>
+    </ul>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px;">
+    <button class="btn" onclick="startGame()">🗝️ Spiel starten</button>
+    <button class="btn ghost" onclick="openTeacherModal()">👩‍🏫 Lehrerbereich</button>
+  </div>
+</div>
+
+<!-- ═══ TOP BAR ═══ -->
+<div id="topbar" style="display:none;">
+  <span id="topbar-title" style="font-size:.8rem;color:var(--gold-d);letter-spacing:.1em;">🔐 ZAHLENGEWÖLBE</span>
+  <span id="timer">90:00</span>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+    <span id="st-indicator" style="font-size:.75rem;color:var(--gold-d);"></span>
+    <div class="dot-row" id="dot-row"></div>
+  </div>
+</div>
+
+<!-- ═══ GAME ═══ -->
+<div id="sg" class="scr">
+
+<!-- ══ STATION 1 ══ -->
+<div class="station on" id="st0">
+  <div style="text-align:center;">
+    <div class="st-num">Station 1 von 15 · Das Rechentor</div>
+    <div class="st-title">🗝️ Das Rechentor</div>
+    <span class="topic-tag">Addition &amp; Subtraktion – geschickt zerlegen</span>
+    <p class="st-story">Am Eingang des Gewölbes steht ein uraltes Tor. Vier Riegel müssen gelöst werden. Schaut, ob Zahlen zusammen runde Summen ergeben – das spart Zeit!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc0-0">
+      <div class="tlabel">Aufgabe A</div>
+      <div class="ttext">Welche Zahlen ergeben zusammen 500? Rechnet zuerst die!</div>
+      <span class="tmath">399 + 247 + 101 = ?</span>
+      <input class="inp" type="number" id="i0-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb0-0"></div><div class="tries" id="tr0-0"></div>
+      <div class="autohint" id="ah0-0">💡 399+101=500. Dann 500+247=<strong>747</strong>.</div>
+      <div class="explain" id="ex0-0">✅ <strong>747.</strong> 399+101=500 (Umordnen!), dann +247. Merke: Du darfst Summanden beliebig tauschen!</div>
+    </div>
+    <div class="tcard" id="tc0-1">
+      <div class="tlabel">Aufgabe B</div>
+      <div class="ttext">Was muss man zu 364 addieren, um 1000 zu erhalten?</div>
+      <span class="tmath">1000 − 364 = ?</span>
+      <input class="inp" type="number" id="i0-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb0-1"></div><div class="tries" id="tr0-1"></div>
+      <div class="autohint" id="ah0-1">💡 364→400 sind 36, 400→1000 sind 600. Also 36+600=<strong>636</strong>.</div>
+      <div class="explain" id="ex0-1">✅ <strong>636.</strong> Ergänzungsstrategie: statt subtrahieren, aufwärts zählen bis 1000.</div>
+    </div>
+    <div class="tcard" id="tc0-2">
+      <div class="tlabel">Aufgabe C</div>
+      <div class="ttext">Runde 598 auf 600 auf – dann am Ende korrigieren!</div>
+      <span class="tmath">598 + 403 = ?</span>
+      <input class="inp" type="number" id="i0-2" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb0-2"></div><div class="tries" id="tr0-2"></div>
+      <div class="autohint" id="ah0-2">💡 600+403=1003, dann −2=<strong>1001</strong>.</div>
+      <div class="explain" id="ex0-2">✅ <strong>1001.</strong> Aufrunde-Trick: +2 drauf, dann am Ende −2 wieder weg.</div>
+    </div>
+    <div class="tcard" id="tc0-3">
+      <div class="tlabel">Aufgabe D</div>
+      <div class="ttext">Sucht zuerst das günstige Paar!</div>
+      <span class="tmath">175 + 625 + 200 = ?</span>
+      <input class="inp" type="number" id="i0-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb0-3"></div><div class="tries" id="tr0-3"></div>
+      <div class="autohint" id="ah0-3">💡 175+625=800, dann +200=<strong>1000</strong>.</div>
+      <div class="explain" id="ex0-3">✅ <strong>1000.</strong> 175+625=800 ist die runde Zahl, dann +200.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(0)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr0"><div class="cr-label">Code 1 freigeschaltet!</div><div class="cr-word">SUMMA</div><div class="cr-explain">Notiert das Codewort!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j0-1',this)">Tipp zu A &amp; B</button>
+    <button class="jbtn" onclick="showJoker('j0-2',this)">Tipp zu C &amp; D</button>
+  </div>
+    <div class="jtext" id="j0-1"><strong>A:</strong> Suche zwei Zahlen, die zusammen 500 ergeben. <strong>B:</strong> Statt zu subtrahieren – zähle aufwärts: 364+?=1000.</div>
+    <div class="jtext" id="j0-2"><strong>C:</strong> 598 ist fast 600. Rechne mit 600 und ziehe am Ende 2 ab. <strong>D:</strong> 175+625 ergibt eine runde Zahl!</div>
+  </div>
+  <div class="st-footer" id="sf0"><button class="btn" onclick="goStation(1)">Weiter zu Station 2 →</button></div>
+</div>
+
+<!-- ══ STATION 2 ══ -->
+<div class="station" id="st1">
+  <div style="text-align:center;">
+    <div class="st-num">Station 2 von 15</div>
+    <div class="st-title">✖️ Die Multiplikationskammer</div>
+    <span class="topic-tag">Cleveres Multiplizieren – Tricks &amp; Strategien</span>
+    <p class="st-story">Dunkle Kammer, leuchtende Symbole. Professor Numeria liebte Multiplikationstricks. ×9, ×11, Verdoppeln – wer die Tricks kennt, rechnet blitzschnell!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc1-0">
+      <div class="tlabel">A – ×9-Trick</div>
+      <div class="ttext">×9 = ×10, dann einmal abziehen.</div>
+      <span class="tmath">47 × 9 = ?</span>
+      <input class="inp" type="number" id="i1-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb1-0"></div><div class="tries" id="tr1-0"></div>
+      <div class="autohint" id="ah1-0">💡 47×10=470, dann 470−47=<strong>423</strong>.</div>
+      <div class="explain" id="ex1-0">✅ <strong>423.</strong> ×9 = ×10 − ×1. Immer: Zahl ×10, dann die Zahl selbst abziehen.</div>
+    </div>
+    <div class="tcard" id="tc1-1">
+      <div class="tlabel">B – Verdoppeln &amp; Halbieren</div>
+      <div class="ttext">Halbiere einen Faktor, verdopple den anderen – das Produkt bleibt gleich!</div>
+      <span class="tmath">16 × 25 = ?</span>
+      <input class="inp" type="number" id="i1-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb1-1"></div><div class="tries" id="tr1-1"></div>
+      <div class="autohint" id="ah1-1">💡 16×25 → 8×50 → 4×100 = <strong>400</strong>.</div>
+      <div class="explain" id="ex1-1">✅ <strong>400.</strong> Halbieren/Verdoppeln bis eine runde Zahl entsteht.</div>
+    </div>
+    <div class="tcard" id="tc1-2">
+      <div class="tlabel">C – Zerlegen</div>
+      <div class="ttext">15 = 10 + 5. Rechne beides getrennt, dann addieren.</div>
+      <span class="tmath">24 × 15 = ?</span>
+      <input class="inp" type="number" id="i1-2" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb1-2"></div><div class="tries" id="tr1-2"></div>
+      <div class="autohint" id="ah1-2">💡 24×10=240, 24×5=120. 240+120=<strong>360</strong>.</div>
+      <div class="explain" id="ex1-2">✅ <strong>360.</strong> Distributivgesetz: a×(b+c) = a×b + a×c.</div>
+    </div>
+    <div class="tcard" id="tc1-3">
+      <div class="tlabel">D – ×11-Trick</div>
+      <div class="ttext">×11 = ×10 plus die Zahl selbst.</div>
+      <span class="tmath">36 × 11 = ?</span>
+      <input class="inp" type="number" id="i1-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb1-3"></div><div class="tries" id="tr1-3"></div>
+      <div class="autohint" id="ah1-3">💡 36×10=360, +36=<strong>396</strong>.</div>
+      <div class="explain" id="ex1-3">✅ <strong>396.</strong> ×11 = ×10 + ×1. Einfach die Zahl selbst dazuaddieren!</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(1)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr1"><div class="cr-label">Code 2 freigeschaltet!</div><div class="cr-word">FACTUM</div><div class="cr-explain">Notiert das Codewort!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j1-1',this)">Tipp zu A &amp; B</button>
+    <button class="jbtn" onclick="showJoker('j1-2',this)">Tipp zu C &amp; D</button>
+  </div>
+    <div class="jtext" id="j1-1"><strong>A:</strong> 47×9 = 47×10−47 = 470−47. <strong>B:</strong> Halbiere 16→8→4, verdopple 25→50→100.</div>
+    <div class="jtext" id="j1-2"><strong>C:</strong> 24×15 = 24×10 + 24×5 = 240+120. <strong>D:</strong> 36×11 = 36×10 + 36×1.</div>
+  </div>
+  <div class="st-footer" id="sf1"><button class="btn" onclick="goStation(2)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 3 ══ -->
+<div class="station" id="st2">
+  <div style="text-align:center;">
+    <div class="st-num">Station 3 von 15</div>
+    <div class="st-title">➗ Das Teilungslabyrinth</div>
+    <span class="topic-tag">Division – mit und ohne Rest</span>
+    <p class="st-story">Im Labyrinth teilen sich die Wege. Wer Division beherrscht, findet den Ausweg. Nutzt die Multiplikation als Umkehrrechnung!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc2-0">
+      <div class="tlabel">A – Division mit Rest</div>
+      <div class="ttext">Ergebnis UND Rest eingeben!</div>
+      <span class="tmath">157 ÷ 6 = ? Rest ?</span>
+      <div style="display:flex;gap:8px;">
+        <input class="inp" type="number" id="i2-0a" inputmode="numeric" placeholder="Ergebnis" style="width:50%;">
+        <input class="inp" type="number" id="i2-0b" inputmode="numeric" placeholder="Rest" style="width:50%;">
+      </div>
+      <div class="fb" id="fb2-0"></div><div class="tries" id="tr2-0"></div>
+      <div class="autohint" id="ah2-0">💡 6×26=156, Rest: 157−156=<strong>1</strong>. Also 26 R1.</div>
+      <div class="explain" id="ex2-0">✅ <strong>26 R1.</strong> 6×26=156, 157−156=1. Probe: 26×6+1=157 ✓</div>
+    </div>
+    <div class="tcard" id="tc2-1">
+      <div class="tlabel">B – Umkehrrechnung</div>
+      <div class="ttext">Denkt: 8×?=312 – dann ist ÷8 leicht!</div>
+      <span class="tmath">312 ÷ 8 = ?</span>
+      <input class="inp" type="number" id="i2-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb2-1"></div><div class="tries" id="tr2-1"></div>
+      <div class="autohint" id="ah2-1">💡 8×40=320, also weniger: 8×39=312. Antwort: <strong>39</strong>.</div>
+      <div class="explain" id="ex2-1">✅ <strong>39.</strong> Division über Multiplikation lösen: 8×39=312.</div>
+    </div>
+    <div class="tcard" id="tc2-2">
+      <div class="tlabel">C – Sachaufgabe mit Rest</div>
+      <div class="ttext">25 Kinder teilen 380 Bonbons. Wie viele pro Kind? Wie viele übrig?</div>
+      <div style="display:flex;gap:8px;">
+        <input class="inp" type="number" id="i2-2a" inputmode="numeric" placeholder="pro Kind" style="width:50%;">
+        <input class="inp" type="number" id="i2-2b" inputmode="numeric" placeholder="übrig" style="width:50%;">
+      </div>
+      <div class="fb" id="fb2-2"></div><div class="tries" id="tr2-2"></div>
+      <div class="autohint" id="ah2-2">💡 25×15=375, Rest: 380−375=<strong>5</strong>. Also 15 pro Kind, 5 übrig.</div>
+      <div class="explain" id="ex2-2">✅ <strong>15 pro Kind, 5 übrig.</strong> 25×15=375, 380−375=5.</div>
+    </div>
+    <div class="tcard" id="tc2-3">
+      <div class="tlabel">D – Zerlegen</div>
+      <div class="ttext">840 = 800+40 – teile beide Teile durch 4!</div>
+      <span class="tmath">840 ÷ 4 = ?</span>
+      <input class="inp" type="number" id="i2-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb2-3"></div><div class="tries" id="tr2-3"></div>
+      <div class="autohint" id="ah2-3">💡 800÷4=200, 40÷4=10. Summe: <strong>210</strong>.</div>
+      <div class="explain" id="ex2-3">✅ <strong>210.</strong> Zerlegen: 800÷4=200, 40÷4=10, addieren: 210.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(2)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr2"><div class="cr-label">Code 3 freigeschaltet!</div><div class="cr-word">DIVISIO</div><div class="cr-explain">Notiert das Codewort!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j2-1',this)">Was ist Rest?</button>
+    <button class="jbtn" onclick="showJoker('j2-2',this)">Tipp zu A–D</button>
+  </div>
+    <div class="jtext" id="j2-1">Rest = was nach dem Teilen übrig bleibt. 13÷4: 4×3=12, Rest=13−12=1.</div>
+    <div class="jtext" id="j2-2"><strong>A:</strong> 6×26=156, 157−156=1. <strong>B:</strong> 8×39=312. <strong>C:</strong> 25×15=375. <strong>D:</strong> 800÷4=200, 40÷4=10.</div>
+  </div>
+  <div class="st-footer" id="sf2"><button class="btn" onclick="goStation(3)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 4 ══ -->
+<div class="station" id="st3">
+  <div style="text-align:center;">
+    <div class="st-num">Station 4 von 15</div>
+    <div class="st-title">⚖️ Die Schatzkammer der Terme</div>
+    <span class="topic-tag">Terme – Punkt vor Strich, Klammern</span>
+    <p class="st-story">Verschlüsselte Rechenausdrücke an den Wänden. Merke: Klammer vor Punkt vor Strich – diese Reihenfolge entscheidet alles!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc3-0">
+      <div class="tlabel">A – Punkt vor Strich</div>
+      <div class="ttext">Erst Mal rechnen, dann Plus/Minus!</div>
+      <span class="tmath">80 − 4 × 12 + 6 = ?</span>
+      <input class="inp" type="number" id="i3-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb3-0"></div><div class="tries" id="tr3-0"></div>
+      <div class="autohint" id="ah3-0">💡 Erst 4×12=48. Dann 80−48+6=<strong>38</strong>.</div>
+      <div class="explain" id="ex3-0">✅ <strong>38.</strong> 4×12=48 zuerst, dann 80−48+6=38.</div>
+    </div>
+    <div class="tcard" id="tc3-1">
+      <div class="tlabel">B – Klammern zuerst</div>
+      <div class="ttext">Löst jede Klammer für sich, dann multipliziert.</div>
+      <span class="tmath">(17 + 13) × (50 − 20) = ?</span>
+      <input class="inp" type="number" id="i3-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb3-1"></div><div class="tries" id="tr3-1"></div>
+      <div class="autohint" id="ah3-1">💡 (17+13)=30, (50−20)=30. 30×30=<strong>900</strong>.</div>
+      <div class="explain" id="ex3-1">✅ <strong>900.</strong> Beide Klammern=30, dann 30×30.</div>
+    </div>
+    <div class="tcard" id="tc3-2">
+      <div class="tlabel">C – Klammer setzen</div>
+      <div class="ttext">Welche Klammer macht das Ergebnis 38? Gebt 1 oder 2 ein.</div>
+      <span class="tmath">3 + 7 × 4 − 2 = 38</span>
+      <div style="background:rgba(201,149,42,.08);border:1px solid var(--gold-d);border-radius:6px;padding:8px;margin:8px 0;font-size:.88rem;color:var(--pg2);">
+        1: <code style="color:var(--gold-l);">(3+7)×4−2</code> &nbsp;&nbsp; 2: <code style="color:var(--gold-l);">3+7×(4−2)</code>
+      </div>
+      <input class="inp" type="number" id="i3-2" inputmode="numeric" placeholder="1 oder 2">
+      <div class="fb" id="fb3-2"></div><div class="tries" id="tr3-2"></div>
+      <div class="autohint" id="ah3-2">💡 (3+7)×4−2 = 10×4−2 = 40−2 = <strong>38</strong> ✓ Also Klammer 1.</div>
+      <div class="explain" id="ex3-2">✅ <strong>1.</strong> (3+7)×4−2=38. Klammern können Punkt-vor-Strich außer Kraft setzen!</div>
+    </div>
+    <div class="tcard" id="tc3-3">
+      <div class="tlabel">D – Günstige Reihenfolge</div>
+      <div class="ttext">Sucht erst 25×4 – das gibt eine runde Zahl!</div>
+      <span class="tmath">25 × 4 × 12 ÷ 6 = ?</span>
+      <input class="inp" type="number" id="i3-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb3-3"></div><div class="tries" id="tr3-3"></div>
+      <div class="autohint" id="ah3-3">💡 25×4=100, 100×12=1200, 1200÷6=<strong>200</strong>.</div>
+      <div class="explain" id="ex3-3">✅ <strong>200.</strong> 25×4=100 (rund!), ×12=1200, ÷6=200.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(3)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr3"><div class="cr-label">Code 4 freigeschaltet!</div><div class="cr-word">CALCULUS</div><div class="cr-explain">Notiert das Codewort!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j3-1',this)">Rechenreihenfolge</button>
+    <button class="jbtn" onclick="showJoker('j3-2',this)">Tipp zu C &amp; D</button>
+  </div>
+    <div class="jtext" id="j3-1">Reihenfolge: 1️⃣ Klammern 2️⃣ Mal/Geteilt (links→rechts) 3️⃣ Plus/Minus (links→rechts)</div>
+    <div class="jtext" id="j3-2"><strong>C:</strong> Probiert beide Möglichkeiten aus. <strong>D:</strong> 25×4 zuerst – das ergibt eine runde Zahl!</div>
+  </div>
+  <div class="st-footer" id="sf3"><button class="btn" onclick="goStation(4)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 5 ══ -->
+<div class="station" id="st4">
+  <div style="text-align:center;">
+    <div class="st-num">Station 5 von 15</div>
+    <div class="st-title">🔢 Der Zahlenturm</div>
+    <span class="topic-tag">Schriftliche Addition – mehrstellige Zahlen</span>
+    <p class="st-story">Im Zahlenturm hängen riesige Rechnungen. Hier braucht ihr die schriftliche Addition – Stelle für Stelle, mit Übertrag. Rechnet auf einem Schmierzettel!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc4-0">
+      <div class="tlabel">A</div>
+      <span class="tmath">4 738 + 2 596 = ?</span>
+      <input class="inp" type="number" id="i4-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb4-0"></div><div class="tries" id="tr4-0"></div>
+      <div class="autohint" id="ah4-0">💡 Einer: 8+6=14 (schreibe 4, Übertrag 1). Zehner: 3+9+1=13. Hunderter: 7+5+1=13. Tausender: 4+2+1=7. Ergebnis: <strong>7334</strong>.</div>
+      <div class="explain" id="ex4-0">✅ <strong>7334.</strong> Schriftliche Addition: immer von rechts beginnen, Überträge nicht vergessen!</div>
+    </div>
+    <div class="tcard" id="tc4-1">
+      <div class="tlabel">B</div>
+      <span class="tmath">8 045 + 3 978 = ?</span>
+      <input class="inp" type="number" id="i4-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb4-1"></div><div class="tries" id="tr4-1"></div>
+      <div class="autohint" id="ah4-1">💡 Einer: 5+8=13 (3, Üt 1). Zehner: 4+7+1=12. Hunderter: 0+9+1=10. Tausender: 8+3+1=12. Ergebnis: <strong>12023</strong>.</div>
+      <div class="explain" id="ex4-1">✅ <strong>12023.</strong> Bei der Tausenderstelle kommt ein 5-stelliges Ergebnis heraus – das ist normal!</div>
+    </div>
+    <div class="tcard" id="tc4-2">
+      <div class="tlabel">C</div>
+      <span class="tmath">6 519 + 1 847 + 2 634 = ?</span>
+      <input class="inp" type="number" id="i4-2" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb4-2"></div><div class="tries" id="tr4-2"></div>
+      <div class="autohint" id="ah4-2">💡 Addiert zuerst die ersten zwei: 6519+1847=8366. Dann +2634: 8366+2634=<strong>11000</strong>.</div>
+      <div class="explain" id="ex4-2">✅ <strong>11000.</strong> Drei Zahlen addieren: immer schrittweise, zwei auf einmal.</div>
+    </div>
+    <div class="tcard" id="tc4-3">
+      <div class="tlabel">D – Probe</div>
+      <div class="ttext">Ist diese Rechnung richtig? Gebt 1 (ja) oder 2 (nein) ein:</div>
+      <span class="tmath">3 467 + 4 588 = 8 045</span>
+      <div style="background:rgba(201,149,42,.08);border:1px solid var(--gold-d);border-radius:6px;padding:8px;margin:8px 0;font-size:.88rem;color:var(--pg2);">1 = Richtig &nbsp;&nbsp; 2 = Falsch</div>
+      <input class="inp" type="number" id="i4-3" inputmode="numeric" placeholder="1 oder 2">
+      <div class="fb" id="fb4-3"></div><div class="tries" id="tr4-3"></div>
+      <div class="autohint" id="ah4-3">💡 Rechnet nach: 3467+4588. Einer: 7+8=15. Zehner: 6+8+1=15. Hunderter: 4+5+1=10. Tausender: 3+4+1=8. Also: 8055 ≠ 8045. Antwort: <strong>2</strong> (Falsch).</div>
+      <div class="explain" id="ex4-3">✅ <strong>Falsch (2).</strong> Das richtige Ergebnis ist 8055, nicht 8045. Im Zehner wurde der Übertrag vergessen!</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(4)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr4"><div class="cr-label">Code 5 freigeschaltet!</div><div class="cr-word">TURRIS</div><div class="cr-explain">„Turris" = Turm auf Lateinisch. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j4-1',this)">Schriftliche Addition erklärt</button>
+    <button class="jbtn" onclick="showJoker('j4-2',this)">Tipp zu C &amp; D</button>
+  </div>
+    <div class="jtext" id="j4-1">Immer von rechts (Einer) nach links rechnen. Wenn eine Stelle ≥10 ergibt: Einerstelle hinschreiben, 1 als Übertrag zur nächsten Stelle tragen.</div>
+    <div class="jtext" id="j4-2"><strong>C:</strong> Addiert zuerst die ersten beiden Zahlen, dann das Ergebnis +dritte Zahl. <strong>D:</strong> Rechnet 3467+4588 selbst nach und vergleicht!</div>
+  </div>
+  <div class="st-footer" id="sf4"><button class="btn" onclick="goStation(5)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 6 ══ -->
+<div class="station" id="st5">
+  <div style="text-align:center;">
+    <div class="st-num">Station 6 von 15</div>
+    <div class="st-title">🗡️ Das Subtraktions-Schwert</div>
+    <span class="topic-tag">Schriftliche Subtraktion – mit Übertrag</span>
+    <p class="st-story">Das Schwert der Numeria ist eingeschlossen. Wer schriftlich subtrahieren kann, zieht es heraus. Achtung: Manchmal muss man borgen!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc5-0">
+      <div class="tlabel">A</div>
+      <span class="tmath">7 354 − 2 817 = ?</span>
+      <input class="inp" type="number" id="i5-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb5-0"></div><div class="tries" id="tr5-0"></div>
+      <div class="autohint" id="ah5-0">💡 Einer: 4−7 geht nicht → borgen: 14−7=7. Zehner: 4−1−1=2. Hunderter: 3−8 geht nicht → borgen: 13−8=5. Tausender: 6−2−1=3. Ergebnis: <strong>4537</strong>.</div>
+      <div class="explain" id="ex5-0">✅ <strong>4537.</strong> Beim Borgen: die nächste Stelle um 1 verringern, aktuelle Stelle um 10 erhöhen.</div>
+    </div>
+    <div class="tcard" id="tc5-1">
+      <div class="tlabel">B</div>
+      <span class="tmath">9 000 − 3 456 = ?</span>
+      <input class="inp" type="number" id="i5-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb5-1"></div><div class="tries" id="tr5-1"></div>
+      <div class="autohint" id="ah5-1">💡 Ergänzungsmethode: 3456+?=9000. 3456+4=3460, +40=3500, +500=4000, +5000=9000. Also 4+40+500+5000=<strong>5544</strong>.</div>
+      <div class="explain" id="ex5-1">✅ <strong>5544.</strong> Bei vielen Nullen: lieber Ergänzen als Borgen. 3456+5544=9000 ✓</div>
+    </div>
+    <div class="tcard" id="tc5-2">
+      <div class="tlabel">C</div>
+      <span class="tmath">6 200 − 1 738 = ?</span>
+      <input class="inp" type="number" id="i5-2" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb5-2"></div><div class="tries" id="tr5-2"></div>
+      <div class="autohint" id="ah5-2">💡 6200−1738: Ergänzen: 1738+2=1740, +60=1800, +400=2200, +4000=6200. Summe: 2+60+400+4000=<strong>4462</strong>.</div>
+      <div class="explain" id="ex5-2">✅ <strong>4462.</strong> Probe: 1738+4462=6200 ✓</div>
+    </div>
+    <div class="tcard" id="tc5-3">
+      <div class="tlabel">D – Sachaufgabe</div>
+      <div class="ttext">Ein Stadion hat 42 500 Plätze. 28 763 Zuschauer sind da. Wie viele Plätze sind frei?</div>
+      <input class="inp" type="number" id="i5-3" inputmode="numeric" placeholder="Freie Plätze">
+      <div class="fb" id="fb5-3"></div><div class="tries" id="tr5-3"></div>
+      <div class="autohint" id="ah5-3">💡 42500−28763. Ergänzen: 28763+37=28800, +200=29000, +13500=42500. Also 37+200+13500=<strong>13737</strong>.</div>
+      <div class="explain" id="ex5-3">✅ <strong>13737 freie Plätze.</strong> 42500−28763=13737. Probe: 28763+13737=42500 ✓</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(5)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr5"><div class="cr-label">Code 6 freigeschaltet!</div><div class="cr-word">GLADIUS</div><div class="cr-explain">„Gladius" = Schwert. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j5-1',this)">Borgen erklärt</button>
+    <button class="jbtn" onclick="showJoker('j5-2',this)">Ergänzungsmethode</button>
+  </div>
+    <div class="jtext" id="j5-1">Borgen: Wenn man nicht abziehen kann (z.B. 4−7), leiht man sich 10 von der nächsten Stelle. Die nächste Stelle wird dann um 1 kleiner.</div>
+    <div class="jtext" id="j5-2">Ergänzen: Statt subtrahieren – aufwärts zählen bis zur großen Zahl. Alle Schritte addieren. Gut bei Zahlen mit Nullen!</div>
+  </div>
+  <div class="st-footer" id="sf5"><button class="btn" onclick="goStation(6)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 7 ══ -->
+<div class="station" id="st6">
+  <div style="text-align:center;">
+    <div class="st-num">Station 7 von 15</div>
+    <div class="st-title">🏰 Die Multiplikationsfestung</div>
+    <span class="topic-tag">Schriftliche Multiplikation – mehrstellig</span>
+    <p class="st-story">Die Festung hat dicke Mauern. Nur wer schriftlich multiplizieren kann, findet den Geheimgang. Rechnet auf einem Schmierzettel – Teilprodukte nicht vergessen!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc6-0">
+      <div class="tlabel">A – einstellig × mehrstellig</div>
+      <span class="tmath">348 × 7 = ?</span>
+      <input class="inp" type="number" id="i6-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb6-0"></div><div class="tries" id="tr6-0"></div>
+      <div class="autohint" id="ah6-0">💡 8×7=56 (6, Üt5). 4×7=28+5=33 (3, Üt3). 3×7=21+3=24. Ergebnis: <strong>2436</strong>.</div>
+      <div class="explain" id="ex6-0">✅ <strong>2436.</strong> Schriftlich: von rechts, Überträge addieren.</div>
+    </div>
+    <div class="tcard" id="tc6-1">
+      <div class="tlabel">B – einstellig × mehrstellig</div>
+      <span class="tmath">2 045 × 6 = ?</span>
+      <input class="inp" type="number" id="i6-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb6-1"></div><div class="tries" id="tr6-1"></div>
+      <div class="autohint" id="ah6-1">💡 5×6=30 (0,Üt3). 4×6=24+3=27 (7,Üt2). 0×6=0+2=2. 2×6=12. Ergebnis: <strong>12270</strong>.</div>
+      <div class="explain" id="ex6-1">✅ <strong>12270.</strong> Auch Nullstellen einzeln multiplizieren!</div>
+    </div>
+    <div class="tcard" id="tc6-2">
+      <div class="tlabel">C – zweistellig × zweistellig</div>
+      <span class="tmath">34 × 26 = ?</span>
+      <input class="inp" type="number" id="i6-2" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb6-2"></div><div class="tries" id="tr6-2"></div>
+      <div class="autohint" id="ah6-2">💡 34×6=204. 34×20=680. Addieren: 204+680=<strong>884</strong>.</div>
+      <div class="explain" id="ex6-2">✅ <strong>884.</strong> Erst ×6, dann ×20 (=×2×10), addieren.</div>
+    </div>
+    <div class="tcard" id="tc6-3">
+      <div class="tlabel">D – Sachaufgabe</div>
+      <div class="ttext">Ein Schulbus hat 48 Plätze. Wie viele Kinder können in 23 Bussen fahren?</div>
+      <input class="inp" type="number" id="i6-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb6-3"></div><div class="tries" id="tr6-3"></div>
+      <div class="autohint" id="ah6-3">💡 48×23: 48×3=144, 48×20=960. 144+960=<strong>1104</strong>.</div>
+      <div class="explain" id="ex6-3">✅ <strong>1104 Kinder.</strong> 48×23=1104.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(6)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr6"><div class="cr-label">Code 7 freigeschaltet!</div><div class="cr-word">CASTRUM</div><div class="cr-explain">„Castrum" = Festung. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j6-1',this)">Schriftliche Mult. erklärt</button>
+    <button class="jbtn" onclick="showJoker('j6-2',this)">Tipp zu C &amp; D</button>
+  </div>
+    <div class="jtext" id="j6-1">Schriftlich multiplizieren: Von rechts nach links jede Stelle mit dem Faktor multiplizieren, Übertrag zur nächsten Stelle addieren.</div>
+    <div class="jtext" id="j6-2"><strong>C:</strong> 34×26 = 34×6 + 34×20. Rechnet beide Teile, addiert. <strong>D:</strong> 48×23 = 48×3 + 48×20.</div>
+  </div>
+  <div class="st-footer" id="sf6"><button class="btn" onclick="goStation(7)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 8 ══ -->
+<div class="station" id="st7">
+  <div style="text-align:center;">
+    <div class="st-num">Station 8 von 15</div>
+    <div class="st-title">🌀 Das Divisions-Portal</div>
+    <span class="topic-tag">Schriftliche Division – mehrstellig</span>
+    <p class="st-story">Ein magisches Portal öffnet sich nur für wahre Divisionsmeister. Schriftliche Division: Schritt für Schritt – dividieren, multiplizieren, subtrahieren, nächste Stelle.</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc7-0">
+      <div class="tlabel">A</div>
+      <span class="tmath">756 ÷ 4 = ?</span>
+      <input class="inp" type="number" id="i7-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb7-0"></div><div class="tries" id="tr7-0"></div>
+      <div class="autohint" id="ah7-0">💡 7÷4=1 R3 → 35÷4=8 R3 → 36÷4=9. Ergebnis: <strong>189</strong>.</div>
+      <div class="explain" id="ex7-0">✅ <strong>189.</strong> Probe: 189×4=756 ✓</div>
+    </div>
+    <div class="tcard" id="tc7-1">
+      <div class="tlabel">B</div>
+      <span class="tmath">2 394 ÷ 6 = ?</span>
+      <input class="inp" type="number" id="i7-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb7-1"></div><div class="tries" id="tr7-1"></div>
+      <div class="autohint" id="ah7-1">💡 2÷6 geht nicht → 23÷6=3 R5 → 59÷6=9 R5 → 54÷6=9. Ergebnis: <strong>399</strong>.</div>
+      <div class="explain" id="ex7-1">✅ <strong>399.</strong> Probe: 399×6=2394 ✓</div>
+    </div>
+    <div class="tcard" id="tc7-2">
+      <div class="tlabel">C – mit Rest</div>
+      <span class="tmath">1 547 ÷ 7 = ? Rest ?</span>
+      <div style="display:flex;gap:8px;">
+        <input class="inp" type="number" id="i7-2a" inputmode="numeric" placeholder="Ergebnis" style="width:50%;">
+        <input class="inp" type="number" id="i7-2b" inputmode="numeric" placeholder="Rest" style="width:50%;">
+      </div>
+      <div class="fb" id="fb7-2"></div><div class="tries" id="tr7-2"></div>
+      <div class="autohint" id="ah7-2">💡 7×221=1547? 7×200=1400, 7×21=147. 1400+147=1547. Also genau auf: <strong>221 R0</strong>.</div>
+      <div class="explain" id="ex7-2">✅ <strong>221, Rest 0.</strong> 7×221=1547. Kein Rest!</div>
+    </div>
+    <div class="tcard" id="tc7-3">
+      <div class="tlabel">D – Sachaufgabe</div>
+      <div class="ttext">3 Freunde teilen 1 248 Sammelkarten gleichmäßig auf. Wie viele bekommt jeder?</div>
+      <input class="inp" type="number" id="i7-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb7-3"></div><div class="tries" id="tr7-3"></div>
+      <div class="autohint" id="ah7-3">💡 1248÷3: 12÷3=4 → 04÷3=1 R1 → 18÷3=6. Ergebnis: <strong>416</strong>.</div>
+      <div class="explain" id="ex7-3">✅ <strong>416 Karten</strong> pro Person. 416×3=1248 ✓</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(7)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr7"><div class="cr-label">Code 8 freigeschaltet!</div><div class="cr-word">PORTA</div><div class="cr-explain">„Porta" = Tor/Portal. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j7-1',this)">Schriftliche Division erklärt</button>
+    <button class="jbtn" onclick="showJoker('j7-2',this)">Tipp zu B &amp; C</button>
+  </div>
+    <div class="jtext" id="j7-1">Schritt: 1) Nimm so viele Stellen, bis dividiert werden kann. 2) Dividiere. 3) Schreibe Rest. 4) Hole nächste Stelle runter. 5) Wiederholen.</div>
+    <div class="jtext" id="j7-2"><strong>B:</strong> 2÷6 geht nicht, also 23÷6. <strong>C:</strong> Probiert: 7×220=1540, dann 1547−1540=7, also +1: 221.</div>
+  </div>
+  <div class="st-footer" id="sf7"><button class="btn" onclick="goStation(8)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 9 ══ -->
+<div class="station" id="st8">
+  <div style="text-align:center;">
+    <div class="st-num">Station 9 von 15</div>
+    <div class="st-title">🧮 Der Kopfrechnen-Sprint</div>
+    <span class="topic-tag">Kopfrechnen – Schnelligkeit &amp; Genauigkeit</span>
+    <p class="st-story">Der Countdown läuft! Numeria liebte schnelles Kopfrechnen. Diese Aufgaben könnt ihr ohne Schmierzettel lösen – wenn ihr die Tricks aus den vorherigen Stationen nutzt!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc8-0">
+      <div class="tlabel">A – Blitzrechnen</div>
+      <span class="tmath">25 × 8 = ?</span>
+      <input class="inp" type="number" id="i8-0" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb8-0"></div><div class="tries" id="tr8-0"></div>
+      <div class="autohint" id="ah8-0">💡 25×8 = 25×4×2 = 100×2 = <strong>200</strong>.</div>
+      <div class="explain" id="ex8-0">✅ <strong>200.</strong> 25×4=100, ×2=200. Viertelstunde-Trick!</div>
+    </div>
+    <div class="tcard" id="tc8-1">
+      <div class="tlabel">B – Blitzrechnen</div>
+      <span class="tmath">99 × 6 = ?</span>
+      <input class="inp" type="number" id="i8-1" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb8-1"></div><div class="tries" id="tr8-1"></div>
+      <div class="autohint" id="ah8-1">💡 99×6 = 100×6 − 6 = 600−6 = <strong>594</strong>.</div>
+      <div class="explain" id="ex8-1">✅ <strong>594.</strong> ×99 = ×100 − ×1. Wie der ×9-Trick, nur mit 100!</div>
+    </div>
+    <div class="tcard" id="tc8-2">
+      <div class="tlabel">C – Blitzrechnen</div>
+      <span class="tmath">125 × 8 = ?</span>
+      <input class="inp" type="number" id="i8-2" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb8-2"></div><div class="tries" id="tr8-2"></div>
+      <div class="autohint" id="ah8-2">💡 125×8 = 125×4×2 = 500×2 = <strong>1000</strong>.</div>
+      <div class="explain" id="ex8-2">✅ <strong>1000.</strong> 125×8=1000 – merkt euch das! 125 und 8 sind ein Traumteam.</div>
+    </div>
+    <div class="tcard" id="tc8-3">
+      <div class="tlabel">D – Blitzrechnen</div>
+      <span class="tmath">48 × 5 = ?</span>
+      <input class="inp" type="number" id="i8-3" inputmode="numeric" placeholder="Antwort">
+      <div class="fb" id="fb8-3"></div><div class="tries" id="tr8-3"></div>
+      <div class="autohint" id="ah8-3">💡 ×5 = ×10÷2. 48×10=480, ÷2=<strong>240</strong>.</div>
+      <div class="explain" id="ex8-3">✅ <strong>240.</strong> Trick: ×5 = ×10 dann halbieren. Immer!</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(8)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr8"><div class="cr-label">Code 9 freigeschaltet!</div><div class="cr-word">VELOX</div><div class="cr-explain">„Velox" = schnell. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j8-1',this)">Kopfrechen-Tricks</button>
+  </div>
+    <div class="jtext" id="j8-1">×5 = ×10÷2 | ×25 = ×100÷4 | ×99 = ×100−1× | ×9 = ×10−1× | ×11 = ×10+1×</div>
+  </div>
+  <div class="st-footer" id="sf8"><button class="btn" onclick="goStation(9)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 10 ══ -->
+<div class="station" id="st9">
+  <div style="text-align:center;">
+    <div class="st-num">Station 10 von 15</div>
+    <div class="st-title">🔭 Das Verhältnis-Observatorium</div>
+    <span class="topic-tag">Teiler, Vielfache &amp; Teilbarkeitsregeln</span>
+    <p class="st-story">Im Observatorium beobachtet Numeria Zahlen-Muster. Teiler und Vielfache sind überall! Nutzt die Teilbarkeitsregeln, die ihr kennt.</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc9-0">
+      <div class="tlabel">A – Teilbarkeitsregel ÷2</div>
+      <div class="ttext">Welche dieser Zahlen ist durch 2 teilbar? Gebt 1, 2 oder 3 ein.</div>
+      <span class="tmath">1: 3 847 | 2: 5 926 | 3: 7 003</span>
+      <input class="inp" type="number" id="i9-0" inputmode="numeric" placeholder="1, 2 oder 3">
+      <div class="fb" id="fb9-0"></div><div class="tries" id="tr9-0"></div>
+      <div class="autohint" id="ah9-0">💡 Durch 2 teilbar = letzte Stelle gerade. 3847: letzte=7 (ungerade). 5926: letzte=6 (gerade!) ✓ 7003: letzte=3. Also <strong>2</strong>.</div>
+      <div class="explain" id="ex9-0">✅ <strong>2 (5926).</strong> Teilbarkeit durch 2: nur die letzte Stelle prüfen – ist sie 0,2,4,6 oder 8?</div>
+    </div>
+    <div class="tcard" id="tc9-1">
+      <div class="tlabel">B – Teilbarkeitsregel ÷3</div>
+      <div class="ttext">Ist 4 572 durch 3 teilbar? Gebt 1 (ja) oder 2 (nein) ein.</div>
+      <input class="inp" type="number" id="i9-1" inputmode="numeric" placeholder="1 oder 2">
+      <div class="fb" id="fb9-1"></div><div class="tries" id="tr9-1"></div>
+      <div class="autohint" id="ah9-1">💡 Quersumme: 4+5+7+2=18. 18÷3=6 → Ja, durch 3 teilbar. Antwort: <strong>1</strong>.</div>
+      <div class="explain" id="ex9-1">✅ <strong>Ja (1).</strong> Durch 3 teilbar, wenn die Quersumme durch 3 teilbar ist. 4+5+7+2=18, 18÷3=6 ✓</div>
+    </div>
+    <div class="tcard" id="tc9-2">
+      <div class="tlabel">C – Vielfache finden</div>
+      <div class="ttext">Was ist das kleinste gemeinsame Vielfache (kgV) von 4 und 6?</div>
+      <input class="inp" type="number" id="i9-2" inputmode="numeric" placeholder="kgV">
+      <div class="fb" id="fb9-2"></div><div class="tries" id="tr9-2"></div>
+      <div class="autohint" id="ah9-2">💡 Vielfache von 4: 4,8,12,16... Vielfache von 6: 6,12,18... Erstes gemeinsames: <strong>12</strong>.</div>
+      <div class="explain" id="ex9-2">✅ <strong>12.</strong> Das kgV ist die kleinste Zahl, die durch beide teilbar ist.</div>
+    </div>
+    <div class="tcard" id="tc9-3">
+      <div class="tlabel">D – Teilbarkeit ÷9</div>
+      <div class="ttext">Ist 8 451 durch 9 teilbar? (1=ja, 2=nein)</div>
+      <input class="inp" type="number" id="i9-3" inputmode="numeric" placeholder="1 oder 2">
+      <div class="fb" id="fb9-3"></div><div class="tries" id="tr9-3"></div>
+      <div class="autohint" id="ah9-3">💡 Quersumme: 8+4+5+1=18. 18÷9=2 → Durch 9 teilbar! Antwort: <strong>1</strong>.</div>
+      <div class="explain" id="ex9-3">✅ <strong>Ja (1).</strong> Durch 9 teilbar, wenn Quersumme durch 9 teilbar. 18÷9=2 ✓</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(9)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr9"><div class="cr-label">Code 10 freigeschaltet!</div><div class="cr-word">DIVISOR</div><div class="cr-explain">Notiert das 10. Codewort!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j9-1',this)">Teilbarkeitsregeln</button>
+    <button class="jbtn" onclick="showJoker('j9-2',this)">Was ist kgV?</button>
+  </div>
+    <div class="jtext" id="j9-1">÷2: letzte Stelle gerade | ÷3: Quersumme ÷3 | ÷5: letzte Stelle 0 oder 5 | ÷9: Quersumme ÷9 | ÷10: letzte Stelle 0</div>
+    <div class="jtext" id="j9-2">kgV = kleinstes gemeinsames Vielfaches. Listet die Vielfachen beider Zahlen auf und findet die erste gemeinsame Zahl.</div>
+  </div>
+  <div class="st-footer" id="sf9"><button class="btn" onclick="goStation(10)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 11 ══ -->
+<div class="station" id="st10">
+  <div style="text-align:center;">
+    <div class="st-num">Station 11 von 15</div>
+    <div class="st-title">📐 Der Geometrie-Korridor</div>
+    <span class="topic-tag">Flächeninhalt &amp; Umfang – Rechteck &amp; Quadrat</span>
+    <p class="st-story">Ein langer Korridor voller geometrischer Formen. Numeria hat Flächen und Umfänge versteckt. Formeln: Umfang = 2×(a+b), Fläche = a×b für Rechtecke.</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc10-0">
+      <div class="tlabel">A – Umfang Rechteck</div>
+      <div class="ttext">Ein Rechteck ist 14 cm lang und 9 cm breit. Wie groß ist der Umfang?</div>
+      <input class="inp" type="number" id="i10-0" inputmode="numeric" placeholder="Umfang in cm">
+      <div class="fb" id="fb10-0"></div><div class="tries" id="tr10-0"></div>
+      <div class="autohint" id="ah10-0">💡 U = 2×(14+9) = 2×23 = <strong>46</strong> cm.</div>
+      <div class="explain" id="ex10-0">✅ <strong>46 cm.</strong> U = 2×(a+b) = 2×(14+9) = 2×23 = 46.</div>
+    </div>
+    <div class="tcard" id="tc10-1">
+      <div class="tlabel">B – Flächeninhalt Rechteck</div>
+      <div class="ttext">Das gleiche Rechteck (14 cm × 9 cm). Wie groß ist die Fläche?</div>
+      <input class="inp" type="number" id="i10-1" inputmode="numeric" placeholder="Fläche in cm²">
+      <div class="fb" id="fb10-1"></div><div class="tries" id="tr10-1"></div>
+      <div class="autohint" id="ah10-1">💡 A = 14 × 9 = <strong>126</strong> cm².</div>
+      <div class="explain" id="ex10-1">✅ <strong>126 cm².</strong> Fläche = a×b. Einheit: cm² (Quadratzentimeter)!</div>
+    </div>
+    <div class="tcard" id="tc10-2">
+      <div class="tlabel">C – Quadrat</div>
+      <div class="ttext">Ein Quadrat hat einen Umfang von 52 cm. Wie lang ist eine Seite?</div>
+      <input class="inp" type="number" id="i10-2" inputmode="numeric" placeholder="Seitenlänge in cm">
+      <div class="fb" id="fb10-2"></div><div class="tries" id="tr10-2"></div>
+      <div class="autohint" id="ah10-2">💡 Quadrat: 4 gleiche Seiten. 52÷4=<strong>13</strong> cm.</div>
+      <div class="explain" id="ex10-2">✅ <strong>13 cm.</strong> U = 4×a → a = U÷4 = 52÷4 = 13.</div>
+    </div>
+    <div class="tcard" id="tc10-3">
+      <div class="tlabel">D – Sachaufgabe</div>
+      <div class="ttext">Ein Fußballfeld ist 105 m lang und 68 m breit. Wie viel Meter muss man laufen, wenn man einmal drum herumläuft?</div>
+      <input class="inp" type="number" id="i10-3" inputmode="numeric" placeholder="Meter">
+      <div class="fb" id="fb10-3"></div><div class="tries" id="tr10-3"></div>
+      <div class="autohint" id="ah10-3">💡 U = 2×(105+68) = 2×173 = <strong>346</strong> m.</div>
+      <div class="explain" id="ex10-3">✅ <strong>346 m.</strong> 2×(105+68)=2×173=346.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(10)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr10"><div class="cr-label">Code 11 freigeschaltet!</div><div class="cr-word">AREA</div><div class="cr-explain">„Area" = Fläche auf Lateinisch. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j10-1',this)">Formeln</button>
+  </div>
+    <div class="jtext" id="j10-1">Rechteck: U=2×(a+b), A=a×b | Quadrat: U=4×a, A=a×a | Einheiten: Längen in cm/m, Flächen in cm²/m²</div>
+  </div>
+  <div class="st-footer" id="sf10"><button class="btn" onclick="goStation(11)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 12 ══ -->
+<div class="station" id="st11">
+  <div style="text-align:center;">
+    <div class="st-num">Station 12 von 15</div>
+    <div class="st-title">🧩 Das Gleichungs-Labyrinth</div>
+    <span class="topic-tag">Gleichungen lösen – Rückwärts rechnen</span>
+    <p class="st-story">Unbekannte Zahlen überall! Numeria hat Zahlen durch □ ersetzt. Findet die versteckte Zahl durch Rückwärtsrechnen!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc11-0">
+      <div class="tlabel">A</div>
+      <span class="tmath">□ + 47 = 123</span>
+      <input class="inp" type="number" id="i11-0" inputmode="numeric" placeholder="□ = ?">
+      <div class="fb" id="fb11-0"></div><div class="tries" id="tr11-0"></div>
+      <div class="autohint" id="ah11-0">💡 □ = 123 − 47 = <strong>76</strong>.</div>
+      <div class="explain" id="ex11-0">✅ <strong>76.</strong> Rückwärts: +47 rückgängig = −47. 123−47=76.</div>
+    </div>
+    <div class="tcard" id="tc11-1">
+      <div class="tlabel">B</div>
+      <span class="tmath">□ × 8 = 376</span>
+      <input class="inp" type="number" id="i11-1" inputmode="numeric" placeholder="□ = ?">
+      <div class="fb" id="fb11-1"></div><div class="tries" id="tr11-1"></div>
+      <div class="autohint" id="ah11-1">💡 □ = 376 ÷ 8. 8×47=376. Also □=<strong>47</strong>.</div>
+      <div class="explain" id="ex11-1">✅ <strong>47.</strong> ×8 rückgängig = ÷8. 376÷8=47. Probe: 47×8=376 ✓</div>
+    </div>
+    <div class="tcard" id="tc11-2">
+      <div class="tlabel">C</div>
+      <span class="tmath">240 ÷ □ = 15</span>
+      <input class="inp" type="number" id="i11-2" inputmode="numeric" placeholder="□ = ?">
+      <div class="fb" id="fb11-2"></div><div class="tries" id="tr11-2"></div>
+      <div class="autohint" id="ah11-2">💡 □ = 240 ÷ 15 = <strong>16</strong>. Probe: 240÷16=15 ✓</div>
+      <div class="explain" id="ex11-2">✅ <strong>16.</strong> 240÷□=15 → □=240÷15=16.</div>
+    </div>
+    <div class="tcard" id="tc11-3">
+      <div class="tlabel">D – Zwei Schritte</div>
+      <span class="tmath">□ × 4 − 16 = 60</span>
+      <input class="inp" type="number" id="i11-3" inputmode="numeric" placeholder="□ = ?">
+      <div class="fb" id="fb11-3"></div><div class="tries" id="tr11-3"></div>
+      <div class="autohint" id="ah11-3">💡 Rückwärts: +16: □×4=76. ÷4: □=<strong>19</strong>. Probe: 19×4−16=76−16=60 ✓</div>
+      <div class="explain" id="ex11-3">✅ <strong>19.</strong> Erst −16 rückgängig (+16): □×4=76. Dann ÷4: □=19.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(11)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr11"><div class="cr-label">Code 12 freigeschaltet!</div><div class="cr-word">AEQUATIO</div><div class="cr-explain">„Aequatio" = Gleichung. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j11-1',this)">Rückwärts rechnen erklärt</button>
+  </div>
+    <div class="jtext" id="j11-1">Rückwärts rechnen: +→−, −→+, ×→÷, ÷→×. Macht die letzte Operation zuerst rückgängig!</div>
+  </div>
+  <div class="st-footer" id="sf11"><button class="btn" onclick="goStation(12)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 13 ══ -->
+<div class="station" id="st12">
+  <div style="text-align:center;">
+    <div class="st-num">Station 13 von 15</div>
+    <div class="st-title">📊 Das Daten-Archiv</div>
+    <span class="topic-tag">Daten &amp; Diagramme – Mittelwert, Häufigkeit</span>
+    <p class="st-story">Numerias Archiv ist voll mit Daten. Wer Mittelwerte berechnen und Diagramme lesen kann, findet den nächsten Hinweis!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc12-0">
+      <div class="tlabel">A – Mittelwert</div>
+      <div class="ttext">5 Schüler erzielen folgende Punkte im Test: 72, 85, 68, 91, 74. Wie hoch ist der Mittelwert (Durchschnitt)?</div>
+      <input class="inp" type="number" id="i12-0" inputmode="numeric" placeholder="Mittelwert">
+      <div class="fb" id="fb12-0"></div><div class="tries" id="tr12-0"></div>
+      <div class="autohint" id="ah12-0">💡 Summe: 72+85+68+91+74=390. Mittelwert: 390÷5=<strong>78</strong>.</div>
+      <div class="explain" id="ex12-0">✅ <strong>78 Punkte.</strong> Mittelwert = Summe ÷ Anzahl = 390÷5 = 78.</div>
+    </div>
+    <div class="tcard" id="tc12-1">
+      <div class="tlabel">B – Mittelwert berechnen</div>
+      <div class="ttext">Eine Gruppe liest pro Woche: 3, 7, 5, 8, 2 Bücher. Was ist der Mittelwert?</div>
+      <input class="inp" type="number" id="i12-1" inputmode="numeric" placeholder="Mittelwert">
+      <div class="fb" id="fb12-1"></div><div class="tries" id="tr12-1"></div>
+      <div class="autohint" id="ah12-1">💡 3+7+5+8+2=25. 25÷5=<strong>5</strong>.</div>
+      <div class="explain" id="ex12-1">✅ <strong>5 Bücher.</strong> Summe=25, ÷5 Werte =5.</div>
+    </div>
+    <div class="tcard" id="tc12-2">
+      <div class="tlabel">C – Mittelwert rückwärts</div>
+      <div class="ttext">4 Freunde haben im Schnitt 12 € Taschengeld. Wie viel haben sie zusammen?</div>
+      <input class="inp" type="number" id="i12-2" inputmode="numeric" placeholder="Gesamtbetrag in €">
+      <div class="fb" id="fb12-2"></div><div class="tries" id="tr12-2"></div>
+      <div class="autohint" id="ah12-2">💡 Mittelwert×Anzahl = Summe. 12×4=<strong>48</strong> €.</div>
+      <div class="explain" id="ex12-2">✅ <strong>48 €.</strong> Summe = Mittelwert × Anzahl = 12×4 = 48.</div>
+    </div>
+    <div class="tcard" id="tc12-3">
+      <div class="tlabel">D – Mittelwert ergänzen</div>
+      <div class="ttext">Drei Zahlen haben den Mittelwert 20. Zwei davon sind 15 und 18. Was ist die dritte Zahl?</div>
+      <input class="inp" type="number" id="i12-3" inputmode="numeric" placeholder="Dritte Zahl">
+      <div class="fb" id="fb12-3"></div><div class="tries" id="tr12-3"></div>
+      <div class="autohint" id="ah12-3">💡 Summe aller drei: 20×3=60. Bekannte: 15+18=33. Dritte: 60−33=<strong>27</strong>.</div>
+      <div class="explain" id="ex12-3">✅ <strong>27.</strong> Gesamtsumme=60, bekannte Summe=33, dritte Zahl=60−33=27.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(12)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr12"><div class="cr-label">Code 13 freigeschaltet!</div><div class="cr-word">MEDIUS</div><div class="cr-explain">„Medius" = Mitte/Mittelwert. Notiert!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j12-1',this)">Mittelwert erklärt</button>
+  </div>
+    <div class="jtext" id="j12-1">Mittelwert = Summe aller Werte ÷ Anzahl der Werte. Rückwärts: Summe = Mittelwert × Anzahl.</div>
+  </div>
+  <div class="st-footer" id="sf12"><button class="btn" onclick="goStation(13)">Weiter →</button></div>
+</div>
+
+<!-- ══ STATION 14 ══ -->
+<div class="station" id="st13">
+  <div style="text-align:center;">
+    <div class="st-num">Station 14 von 15</div>
+    <div class="st-title">🧮 Die Knobel-Galerie</div>
+    <span class="topic-tag">Kombinierte Knobelaufgaben – alle Rechenarten</span>
+    <p class="st-story">Die Galerie vor dem Gewölbe. Numerias schwierigste Rätsel hängen hier. Alle Rechenarten kommen zusammen – denkt nach, probiert, überprüft!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc13-0">
+      <div class="tlabel">A – Zahlenrätsel</div>
+      <div class="ttext">Ich bin eine Zahl. Verdoppelt man mich und addiert 14, erhält man 100. Wer bin ich?</div>
+      <input class="inp" type="number" id="i13-0" inputmode="numeric" placeholder="Die Zahl">
+      <div class="fb" id="fb13-0"></div><div class="tries" id="tr13-0"></div>
+      <div class="autohint" id="ah13-0">💡 □×2+14=100 → □×2=86 → □=43. Probe: 43×2+14=86+14=100 ✓ Antwort: <strong>43</strong>.</div>
+      <div class="explain" id="ex13-0">✅ <strong>43.</strong> Rückwärts: −14 → 86, ÷2 → 43.</div>
+    </div>
+    <div class="tcard" id="tc13-1">
+      <div class="tlabel">B – Muster erkennen</div>
+      <div class="ttext">Welche Zahl kommt als nächstes? 3, 6, 12, 24, 48, __</div>
+      <input class="inp" type="number" id="i13-1" inputmode="numeric" placeholder="Nächste Zahl">
+      <div class="fb" id="fb13-1"></div><div class="tries" id="tr13-1"></div>
+      <div class="autohint" id="ah13-1">💡 Jede Zahl wird verdoppelt. 48×2=<strong>96</strong>.</div>
+      <div class="explain" id="ex13-1">✅ <strong>96.</strong> Das Muster ist ×2. Solche Folgen heißen geometrische Folgen!</div>
+    </div>
+    <div class="tcard" id="tc13-2">
+      <div class="tlabel">C – Denkaufgabe</div>
+      <div class="ttext">In einer Schule gibt es 24 Klassen à 28 Schüler. 1/4 davon nimmt am Schulfest teil. Wie viele Schüler nehmen teil?</div>
+      <input class="inp" type="number" id="i13-2" inputmode="numeric" placeholder="Anzahl Schüler">
+      <div class="fb" id="fb13-2"></div><div class="tries" id="tr13-2"></div>
+      <div class="autohint" id="ah13-2">💡 Gesamt: 24×28=672. Ein Viertel: 672÷4=<strong>168</strong>.</div>
+      <div class="explain" id="ex13-2">✅ <strong>168 Schüler.</strong> 24×28=672, 672÷4=168.</div>
+    </div>
+    <div class="tcard" id="tc13-3">
+      <div class="tlabel">D – Magisches Quadrat</div>
+      <div class="ttext">In diesem 3×3-Quadrat soll jede Zeile, Spalte und Diagonale dieselbe Summe ergeben. Welche Zahl fehlt in der Mitte?</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:180px;margin:8px auto;text-align:center;">
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">2</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">7</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">6</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">9</div>
+        <div style="background:rgba(201,149,42,.2);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">?</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">1</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">4</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">3</div>
+        <div style="background:rgba(0,0,0,.3);padding:10px;border-radius:4px;font-family:'Courier New',monospace;color:var(--gold-l);">8</div>
+      </div>
+      <input class="inp" type="number" id="i13-3" inputmode="numeric" placeholder="Zahl in der Mitte">
+      <div class="fb" id="fb13-3"></div><div class="tries" id="tr13-3"></div>
+      <div class="autohint" id="ah13-3">💡 Erste Zeile: 2+7+6=15. Jede Zeile/Spalte muss 15 ergeben. Mittlere Zeile: 9+?+1=15 → ?=<strong>5</strong>.</div>
+      <div class="explain" id="ex13-3">✅ <strong>5.</strong> Die magische Summe ist 15. 9+5+1=15, 7+5+3=15, alle Zeilen und Spalten stimmen!</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(13)">🔒 Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr13"><div class="cr-label">Code 14 freigeschaltet!</div><div class="cr-word">MAGIA</div><div class="cr-explain">„Magia" = Magie. Nur noch eine Station!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j13-1',this)">Tipp zu A &amp; B</button>
+    <button class="jbtn" onclick="showJoker('j13-2',this)">Tipp zu C &amp; D</button>
+  </div>
+    <div class="jtext" id="j13-1"><strong>A:</strong> Rückwärts: 100−14=86, 86÷2=43. <strong>B:</strong> Schaut, wie die Zahlen zusammenhängen: ×2 oder +3?</div>
+    <div class="jtext" id="j13-2"><strong>C:</strong> Erst alle Schüler berechnen (24×28), dann ein Viertel davon. <strong>D:</strong> Rechnet die Summe einer vollständigen Zeile aus – das ist die „magische Summe".</div>
+  </div>
+  <div class="st-footer" id="sf13"><button class="btn" onclick="goStation(14)">Zur letzten Station! →</button></div>
+</div>
+
+<!-- ══ STATION 15 – FINALE ══ -->
+<div class="station" id="st14">
+  <div style="text-align:center;">
+    <div class="st-num">⭐ Station 15 von 15 – DAS FINALE ⭐</div>
+    <div class="st-title">🗝️ Das Rätsel der Numeria</div>
+    <span class="topic-tag">Kombination aller Kenntnisse</span>
+    <p class="st-story">Ihr steht vor dem Gewölbe! Numerias letztes persönliches Rätsel vereint alles. Das Ergebnis der letzten Aufgabe ist euer Zahlencode. Rechnet sorgfältig!</p>
+  </div>
+  <div class="tasks">
+    <div class="tcard" id="tc14-0">
+      <div class="tlabel">A – Zahlenrätsel</div>
+      <div class="ttext">Ich bin eine Zahl. Mit 6 multipliziert und 48 subtrahiert ergibt das Doppelte von 36. Wer bin ich?</div>
+      <input class="inp" type="number" id="i14-0" inputmode="numeric" placeholder="Die Zahl">
+      <div class="fb" id="fb14-0"></div><div class="tries" id="tr14-0"></div>
+      <div class="autohint" id="ah14-0">💡 □×6−48=72 → □×6=120 → □=20. Probe: 20×6−48=72=2×36 ✓ Antwort: <strong>20</strong>.</div>
+      <div class="explain" id="ex14-0">✅ <strong>20.</strong> 2×36=72. Rückwärts: +48→120, ÷6→20.</div>
+    </div>
+    <div class="tcard" id="tc14-1">
+      <div class="tlabel">B – Gleichung</div>
+      <div class="ttext">Findet □, sodass beide Seiten gleich sind:</div>
+      <span class="tmath">□ + 35 = 7 × □ − 49</span>
+      <div style="background:rgba(201,149,42,.08);border:1px solid var(--gold-d);border-radius:6px;padding:8px;margin:8px 0;font-size:.88rem;color:var(--pg2);">Tipp: Probiert □=10, 12, 14…</div>
+      <input class="inp" type="number" id="i14-1" inputmode="numeric" placeholder="□ = ?">
+      <div class="fb" id="fb14-1"></div><div class="tries" id="tr14-1"></div>
+      <div class="autohint" id="ah14-1">💡 □=14: Links: 14+35=49. Rechts: 7×14−49=98−49=49. Beide gleich! Also □=<strong>14</strong>.</div>
+      <div class="explain" id="ex14-1">✅ <strong>14.</strong> 14+35=49, 7×14−49=49. Beide Seiten gleich ✓</div>
+    </div>
+    <div class="tcard" id="tc14-2">
+      <div class="tlabel">🔑 C – DER ZAHLENCODE</div>
+      <div class="ttext" style="color:var(--gold-l);font-weight:bold;">Das Ergebnis ist euer Code fürs Gewölbe! Merkt ihn euch!</div>
+      <span class="tmath">(144 ÷ 12 + 8) × 5 − 30 = ?</span>
+      <input class="inp" type="number" id="i14-2" inputmode="numeric" placeholder="Code-Zahl">
+      <div class="fb" id="fb14-2"></div><div class="tries" id="tr14-2"></div>
+      <div class="autohint" id="ah14-2">💡 Klammer: 144÷12=12, 12+8=20. Dann: 20×5=100. Dann: 100−30=<strong>70</strong>.</div>
+      <div class="explain" id="ex14-2">✅ <strong>70 – Das ist euer Code!</strong> 144÷12=12, +8=20, ×5=100, −30=70.</div>
+    </div>
+  </div>
+  <div class="check-area"><button class="btn" onclick="checkStation(14)">🔒 Finale Riegel prüfen</button></div>
+  <div class="code-reveal" id="cr14"><div class="cr-label">Letzter Code freigeschaltet!</div><div class="cr-word">NUMERIA</div><div class="cr-explain">Alle 15 Codes gesammelt! Jetzt das Gewölbe öffnen!</div></div>
+  <div class="joker-section"><div class="joker-title">💡 Tipp-Karten</div><div class="joker-btns">
+    <button class="jbtn" onclick="showJoker('j14-1',this)">Tipp zu A</button>
+    <button class="jbtn" onclick="showJoker('j14-2',this)">Tipp zu B</button>
+    <button class="jbtn" onclick="showJoker('j14-3',this)">Tipp zu C (Code)</button>
+  </div>
+    <div class="jtext" id="j14-1">Rückwärts: 2×36=72. □×6=72+48=120. □=120÷6.</div>
+    <div class="jtext" id="j14-2">Probiert: □=10: 45 vs 21. □=12: 47 vs 35. □=14: 49 vs 49 ✓</div>
+    <div class="jtext" id="j14-3">Schritt für Schritt: 144÷12=12 → 12+8=20 → 20×5=100 → 100−30=70.</div>
+  </div>
+  <div class="st-footer" id="sf14">
+    <p style="color:var(--gold-l);font-weight:bold;margin-bottom:14px;">🎉 Alle Stationen geschafft! Öffnet jetzt das Gewölbe!</p>
+    <button class="btn" onclick="goVault()">🔐 Zum Gewölbe →</button>
+  </div>
+</div>
+
+</div><!-- end #sg -->
+
+<!-- ═══ VAULT ═══ -->
+<div id="sv" class="scr">
+  <span style="font-size:60px;animation:pulse 2s infinite;">🔐</span>
+  <h2 style="font-family:Georgia,serif;color:var(--gold-l);font-size:clamp(1.4rem,4vw,2rem);">Das Zahlengewölbe</h2>
+  <p style="color:var(--pg2);font-style:italic;font-size:.95rem;max-width:500px;line-height:1.7;text-align:center;">Alle 15 Codewörter gesammelt! Sie bilden die Formel des ewigen Rechnens:</p>
+  <div class="vault-slots">
+    <div class="vslot"><div class="vslot-num">1</div><div class="vslot-word">SUMMA</div></div>
+    <div class="vslot"><div class="vslot-num">2</div><div class="vslot-word">FACTUM</div></div>
+    <div class="vslot"><div class="vslot-num">3</div><div class="vslot-word">DIVISIO</div></div>
+    <div class="vslot"><div class="vslot-num">4</div><div class="vslot-word">CALCULUS</div></div>
+    <div class="vslot"><div class="vslot-num">5</div><div class="vslot-word">TURRIS</div></div>
+    <div class="vslot"><div class="vslot-num">6</div><div class="vslot-word">GLADIUS</div></div>
+    <div class="vslot"><div class="vslot-num">7</div><div class="vslot-word">CASTRUM</div></div>
+    <div class="vslot"><div class="vslot-num">8</div><div class="vslot-word">PORTA</div></div>
+    <div class="vslot"><div class="vslot-num">9</div><div class="vslot-word">VELOX</div></div>
+    <div class="vslot"><div class="vslot-num">10</div><div class="vslot-word">DIVISOR</div></div>
+    <div class="vslot"><div class="vslot-num">11</div><div class="vslot-word">AREA</div></div>
+    <div class="vslot"><div class="vslot-num">12</div><div class="vslot-word">AEQUATIO</div></div>
+    <div class="vslot"><div class="vslot-num">13</div><div class="vslot-word">MEDIUS</div></div>
+    <div class="vslot"><div class="vslot-num">14</div><div class="vslot-word">MAGIA</div></div>
+    <div class="vslot"><div class="vslot-num">15</div><div class="vslot-word">NUMERIA</div></div>
+  </div>
+  <div class="vault-input-box" style="text-align:center;">
+    <p style="color:var(--pg2);font-size:.95rem;line-height:1.7;margin-bottom:14px;">Gebt den <strong style="color:var(--gold-l);">Zahlencode</strong> aus Station 15, Aufgabe C ein:</p>
+    <input class="inp" type="number" id="vault-inp" inputmode="numeric" placeholder="Zahlencode" style="font-size:1.5rem;">
+    <div class="fb" id="vault-fb" style="font-size:1rem;margin-top:8px;"></div>
+    <div class="autohint" id="vault-hint" style="margin-top:10px;">💡 Der Code: (144÷12+8)×5−30 = <strong>70</strong></div>
+    <button class="btn" onclick="checkVault()" style="margin-top:16px;width:100%;">🔓 Gewölbe öffnen</button>
+    <button class="btn ghost" onclick="document.getElementById('vault-hint').classList.add('on')" style="margin-top:6px;font-size:.85rem;">Code vergessen?</button>
+  </div>
+</div>
+
+<!-- ═══ WIN ═══ -->
+<div id="sw" class="scr">
+  <div class="confetti">🎉 🏆 🎊 🥇 🔓 🏆 🎉</div>
+  <span style="font-size:80px;display:block;animation:pulse 1.5s infinite;">🔓</span>
+  <h1 class="win-title">Gewölbe geöffnet!</h1>
+  <div class="div"></div>
+  <p style="font-style:italic;color:var(--pg2);font-size:1rem;max-width:540px;line-height:1.8;text-align:center;">Professor Numerias Lebenswerk ist gerettet! Die Formel des ewigen Rechnens gehört euch. Ihr seid wahre Zahlenjäger! 🏆</p>
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="w-time">–</div><div class="stat-lbl">Zeit übrig</div></div>
+    <div class="stat"><div class="stat-val" id="w-joker">–</div><div class="stat-lbl">Joker genutzt</div></div>
+    <div class="stat"><div class="stat-val">15/15</div><div class="stat-lbl">Stationen</div></div>
+  </div>
+  <p style="color:var(--pg2);font-size:.88rem;max-width:460px;line-height:1.7;text-align:center;">Notiert eure Zeit! Welche Gruppe war am schnellsten? 🏁</p>
+  <button class="btn ghost" onclick="location.reload()" style="margin-top:10px;">🔄 Nochmal spielen</button>
+</div>
+
+<!-- ═══ TEACHER MODAL ═══ -->
+<div id="modal-bg">
+  <div class="modal">
+    <h3>👩‍🏫 Lehrerbereich</h3>
+    <p>Nur für die Lehrkraft. Bitte Passcode eingeben:</p>
+    <input class="inp" type="password" id="teacher-pw" placeholder="Passcode" style="font-size:1.1rem;letter-spacing:.2em;">
+    <div class="fb" id="teacher-fb" style="margin-top:8px;"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;justify-content:center;">
+      <button class="btn" onclick="checkTeacherPW()" style="min-height:46px;padding:12px 22px;">Eintreten</button>
+      <button class="btn ghost" onclick="closeTeacherModal()" style="min-height:46px;padding:12px 22px;">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TEACHER SCREEN ═══ -->
+<div id="teacher-screen" class="scr" style="padding:20px;max-width:820px;margin:0 auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+    <h2 style="color:var(--gold-l);font-size:1.3rem;">👩‍🏫 Lehrerbogen – 15 Stationen</h2>
+    <button class="btn ghost" onclick="closeTeacher()">✕ Schließen</button>
+  </div>
+  <div class="tsec">
+    <h3>⏱ Zeitplan (90 Minuten)</h3>
+    <div class="trow"><span class="ttime">0–8 min</span><span class="ttxt">Einführung, Gruppen bilden, iPads starten</span></div>
+    <div class="trow"><span class="ttime">8–14 min</span><span class="ttxt">Station 1: Addition/Subtraktion geschickt</span></div>
+    <div class="trow"><span class="ttime">14–20 min</span><span class="ttxt">Station 2: Multiplikationstricks</span></div>
+    <div class="trow"><span class="ttime">20–27 min</span><span class="ttxt">Station 3: Division mit Rest</span></div>
+    <div class="trow"><span class="ttime">27–33 min</span><span class="ttxt">Station 4: Terme / Punkt-vor-Strich</span></div>
+    <div class="trow"><span class="ttime">33–39 min</span><span class="ttxt">Station 5: Schriftliche Addition</span></div>
+    <div class="trow"><span class="ttime">39–45 min</span><span class="ttxt">Station 6: Schriftliche Subtraktion</span></div>
+    <div class="trow"><span class="ttime">45–51 min</span><span class="ttxt">Station 7: Schriftliche Multiplikation</span></div>
+    <div class="trow"><span class="ttime">51–57 min</span><span class="ttxt">Station 8: Schriftliche Division</span></div>
+    <div class="trow"><span class="ttime">57–62 min</span><span class="ttxt">Station 9: Kopfrechnen-Sprint</span></div>
+    <div class="trow"><span class="ttime">62–67 min</span><span class="ttxt">Station 10: Teiler/Vielfache</span></div>
+    <div class="trow"><span class="ttime">67–72 min</span><span class="ttxt">Station 11: Geometrie (Fläche/Umfang)</span></div>
+    <div class="trow"><span class="ttime">72–77 min</span><span class="ttxt">Station 12: Gleichungen lösen</span></div>
+    <div class="trow"><span class="ttime">77–82 min</span><span class="ttxt">Station 13: Mittelwert/Daten</span></div>
+    <div class="trow"><span class="ttime">82–86 min</span><span class="ttxt">Station 14: Knobelaufgaben</span></div>
+    <div class="trow"><span class="ttime">86–90 min</span><span class="ttxt">Station 15: Finale + Gewölbe öffnen</span></div>
+  </div>
+  <div class="tsec">
+    <h3>✅ Alle Lösungen</h3>
+    <div style="display:grid;gap:4px;font-size:.88rem;line-height:1.9;color:var(--pg2);">
+      <div><strong style="color:var(--gold-l);">St.1:</strong> A:747 B:636 C:1001 D:1000</div>
+      <div><strong style="color:var(--gold-l);">St.2:</strong> A:423 B:400 C:360 D:396</div>
+      <div><strong style="color:var(--gold-l);">St.3:</strong> A:26 R1 B:39 C:15 R5 D:210</div>
+      <div><strong style="color:var(--gold-l);">St.4:</strong> A:38 B:900 C:1 D:200</div>
+      <div><strong style="color:var(--gold-l);">St.5:</strong> A:7334 B:12023 C:11000 D:2(Falsch)</div>
+      <div><strong style="color:var(--gold-l);">St.6:</strong> A:4537 B:5544 C:4462 D:13737</div>
+      <div><strong style="color:var(--gold-l);">St.7:</strong> A:2436 B:12270 C:884 D:1104</div>
+      <div><strong style="color:var(--gold-l);">St.8:</strong> A:189 B:399 C:221 R0 D:416</div>
+      <div><strong style="color:var(--gold-l);">St.9:</strong> A:200 B:594 C:1000 D:240</div>
+      <div><strong style="color:var(--gold-l);">St.10:</strong> A:2 B:1(ja) C:12 D:1(ja)</div>
+      <div><strong style="color:var(--gold-l);">St.11:</strong> A:46cm B:126cm² C:13cm D:346m</div>
+      <div><strong style="color:var(--gold-l);">St.12:</strong> A:76 B:47 C:16 D:19</div>
+      <div><strong style="color:var(--gold-l);">St.13:</strong> A:78 B:5 C:48 D:27</div>
+      <div><strong style="color:var(--gold-l);">St.14:</strong> A:43 B:96 C:168 D:5</div>
+      <div><strong style="color:var(--gold-l);">St.15:</strong> A:20 B:14 C:<strong style="color:#5dca7a;">70 (Vault-Code!)</strong></div>
+    </div>
+  </div>
+  <div class="tsec">
+    <h3>🎯 Lehrplanbezug NRW Kl. 5 + Hinweise</h3>
+    <p style="color:var(--pg2);font-size:.9rem;line-height:1.8;">
+      Abgedeckt: Alle vier Grundrechenarten schriftlich/halbschriftlich · Terme &amp; Rechengesetze · Teilbarkeit · Geometrie (Fläche/Umfang) · Gleichungen · Daten/Mittelwert · Kombinatorisches Denken<br><br>
+      <strong style="color:var(--gold-l);">Passcode ändern:</strong> Im HTML-Quelltext „mathe2024" ersetzen.<br>
+      <strong style="color:var(--gold-l);">Differenzierung:</strong> Schnelle Gruppen können Station 14D (Magisches Quadrat) erweitern. Langsamere nutzen die automatischen Hinweise – das System unterstützt sie selbstständig.
+    </p>
+  </div>
+  <div style="text-align:center;margin-top:10px;">
+    <button class="btn ghost" onclick="closeTeacher()">✕ Lehrerbogen schließen</button>
+  </div>
+</div>
+
+<script>
+const TOTAL = 15;
+let tLeft=90*60, tInt=null, curSt=0, jokersUsed=0;
+const tries={};
+
+// Build dot row
+const dr=document.getElementById('dot-row');
+for(let i=0;i<TOTAL;i++){const d=document.createElement('div');d.className='dot';d.id='d'+i;dr.appendChild(d);}
+
+const ANS={
+  '0-0':747,'0-1':636,'0-2':1001,'0-3':1000,
+  '1-0':423,'1-1':400,'1-2':360,'1-3':396,
+  '2-1':39,'2-3':210,
+  '3-0':38,'3-1':900,'3-2':1,'3-3':200,
+  '4-0':7334,'4-1':12023,'4-2':11000,'4-3':2,
+  '5-0':4537,'5-1':5544,'5-2':4462,'5-3':13737,
+  '6-0':2436,'6-1':12270,'6-2':884,'6-3':1104,
+  '7-0':189,'7-1':399,'7-3':416,
+  '8-0':200,'8-1':594,'8-2':1000,'8-3':240,
+  '9-0':2,'9-1':1,'9-2':12,'9-3':1,
+  '10-0':46,'10-1':126,'10-2':13,'10-3':346,
+  '11-0':76,'11-1':47,'11-2':16,'11-3':19,
+  '12-0':78,'12-1':5,'12-2':48,'12-3':27,
+  '13-0':43,'13-1':96,'13-2':168,'13-3':5,
+  '14-0':20,'14-1':14,'14-2':70
+};
+const DIV={
+  '2-0':[26,1],'2-2':[15,5],
+  '7-2':[221,0]
+};
+const STKEYS={
+  0:['0-0','0-1','0-2','0-3'],
+  1:['1-0','1-1','1-2','1-3'],
+  2:['2-0','2-1','2-2','2-3'],
+  3:['3-0','3-1','3-2','3-3'],
+  4:['4-0','4-1','4-2','4-3'],
+  5:['5-0','5-1','5-2','5-3'],
+  6:['6-0','6-1','6-2','6-3'],
+  7:['7-0','7-1','7-2','7-3'],
+  8:['8-0','8-1','8-2','8-3'],
+  9:['9-0','9-1','9-2','9-3'],
+  10:['10-0','10-1','10-2','10-3'],
+  11:['11-0','11-1','11-2','11-3'],
+  12:['12-0','12-1','12-2','12-3'],
+  13:['13-0','13-1','13-2','13-3'],
+  14:['14-0','14-1','14-2']
+};
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');window.scrollTo({top:0,behavior:'smooth'});}
+
+function startGame(){show('sg');document.getElementById('topbar').style.display='flex';setDot(0,'cur');updateIndicator();tInt=setInterval(tick,1000);}
+
+function tick(){
+  tLeft--;
+  const m=Math.floor(tLeft/60),s=tLeft%60;
+  const el=document.getElementById('timer');
+  el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.className=tLeft<600?'warn':'';
+  if(tLeft<=0){clearInterval(tInt);showTimeUp();}
+}
+function showTimeUp(){
+  const msg=document.createElement('div');
+  msg.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:14px 22px;border-radius:10px;font-size:.95rem;z-index:999;text-align:center;max-width:90%;line-height:1.5;';
+  msg.innerHTML='⏰ <strong>Zeit abgelaufen!</strong><br>Schaut, wie weit ihr gekommen seid – lest die Erklärungen!';
+  document.body.appendChild(msg);
+}
+
+function setDot(n,cls){const d=document.getElementById('d'+n);if(d)d.className='dot '+cls;}
+function updateIndicator(){document.getElementById('st-indicator').textContent=`${curSt+1}/${TOTAL}`;}
+
+function goStation(n){
+  document.getElementById('st'+curSt).classList.remove('on');
+  curSt=n;
+  document.getElementById('st'+n).classList.add('on');
+  setDot(n,'cur');
+  updateIndicator();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function checkStation(st){
+  let all=true;
+  STKEYS[st].forEach(k=>{
+    if(k in DIV){if(!checkDiv(k))all=false;}
+    else{if(!checkSingle(k))all=false;}
+  });
+  if(all){
+    setDot(st,'ok');
+    document.getElementById('cr'+st).classList.add('on');
+    document.getElementById('sf'+st).style.display='block';
+    setTimeout(()=>document.getElementById('cr'+st).scrollIntoView({behavior:'smooth',block:'center'}),200);
+  }
+}
+
+function checkSingle(k){
+  const inp=document.getElementById('i'+k);
+  const fb=document.getElementById('fb'+k);
+  const ex=document.getElementById('ex'+k);
+  if(!inp||inp.readOnly)return!!(inp&&inp.readOnly);
+  const val=parseInt(inp.value);
+  if(val===ANS[k]){
+    inp.className='inp ok';inp.readOnly=true;
+    if(fb){fb.textContent='✓ Richtig!';fb.className='fb ok';}
+    if(ex)ex.classList.add('on');
+    return true;
+  }
+  tries[k]=(tries[k]||0)+1;
+  inp.className='inp bad';
+  const tc=document.getElementById('tc'+k);
+  if(tc){tc.classList.add('wrong-shake');setTimeout(()=>tc.classList.remove('wrong-shake'),450);}
+  const tr=document.getElementById('tr'+k);
+  if(tr)tr.textContent=`Versuch ${tries[k]}`;
+  if(tries[k]>=3){const ah=document.getElementById('ah'+k);if(ah)ah.classList.add('on');}
+  if(fb){const m=['✗ Nochmal!','✗ Schritt für Schritt prüfen.','✗ Schaut in den Hinweis!'];fb.textContent=m[Math.min(tries[k]-1,2)];fb.className='fb bad';}
+  setTimeout(()=>{inp.className='inp';},700);
+  return false;
+}
+
+function checkDiv(k){
+  const ia=document.getElementById('i'+k+'a'),ib=document.getElementById('i'+k+'b');
+  const fb=document.getElementById('fb'+k),ex=document.getElementById('ex'+k);
+  if(!ia||ia.readOnly)return!!(ia&&ia.readOnly);
+  const[eq,er]=DIV[k],ga=parseInt(ia.value),gb=parseInt(ib.value);
+  if(ga===eq&&gb===er){
+    ia.className='inp ok';ia.readOnly=true;ib.className='inp ok';ib.readOnly=true;
+    if(fb){fb.textContent='✓ Richtig!';fb.className='fb ok';}
+    if(ex)ex.classList.add('on');
+    return true;
+  }
+  tries[k]=(tries[k]||0)+1;
+  ia.className='inp bad';ib.className='inp bad';
+  const tc=document.getElementById('tc'+k);
+  if(tc){tc.classList.add('wrong-shake');setTimeout(()=>tc.classList.remove('wrong-shake'),450);}
+  const tr=document.getElementById('tr'+k);
+  if(tr)tr.textContent=`Versuch ${tries[k]} – Ergebnis UND Rest prüfen!`;
+  if(tries[k]>=3){const ah=document.getElementById('ah'+k);if(ah)ah.classList.add('on');}
+  if(fb){fb.textContent='✗ Ergebnis oder Rest stimmt nicht.';fb.className='fb bad';}
+  setTimeout(()=>{ia.className='inp';ib.className='inp';},700);
+  return false;
+}
+
+function showJoker(id,btn){document.getElementById(id).classList.add('on');btn.disabled=true;jokersUsed++;}
+
+function goVault(){clearInterval(tInt);show('sv');document.getElementById('topbar').style.display='none';}
+
+function checkVault(){
+  const inp=document.getElementById('vault-inp'),fb=document.getElementById('vault-fb');
+  if(parseInt(inp.value)===70){
+    inp.className='inp ok';fb.textContent='✓ Code korrekt! Das Gewölbe öffnet sich...';fb.className='fb ok';
+    setTimeout(showWin,1600);
+  }else{
+    inp.className='inp bad';fb.textContent='✗ Falscher Code. Station 15, Aufgabe C nochmal prüfen!';fb.className='fb bad';
+    setTimeout(()=>{inp.className='inp';},700);
+  }
+}
+
+function showWin(){
+  show('sw');
+  const m=Math.floor(tLeft/60),s=tLeft%60;
+  document.getElementById('w-time').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('w-joker').textContent=jokersUsed;
+}
+
+const PW='mathe2024';
+function openTeacherModal(){document.getElementById('modal-bg').classList.add('on');setTimeout(()=>document.getElementById('teacher-pw').focus(),200);}
+function closeTeacherModal(){document.getElementById('modal-bg').classList.remove('on');document.getElementById('teacher-pw').value='';document.getElementById('teacher-fb').textContent='';}
+function checkTeacherPW(){
+  if(document.getElementById('teacher-pw').value===PW){closeTeacherModal();show('teacher-screen');document.getElementById('topbar').style.display='none';}
+  else{document.getElementById('teacher-fb').textContent='✗ Falscher Code.';document.getElementById('teacher-fb').className='fb bad';document.getElementById('teacher-pw').value='';}
+}
+function closeTeacher(){show('si');}
+document.getElementById('teacher-pw').addEventListener('keydown',e=>{if(e.key==='Enter')checkTeacherPW();});
+</script>
+</body>
+</html>
